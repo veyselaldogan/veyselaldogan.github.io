@@ -1,0 +1,34 @@
+baseURL = 'https://veyselaldogan.github.io/'
+locale = 'tr-TR'
+title = 'Veysel Aldoğan'
+theme = 'PaperMod'
+
+[params]
+  description = "Siber güvenlik üzerine notlar, projeler ve sektör gözlemleri"
+  ShowReadingTime = true
+  ShowCodeCopyButtons = true
+  ShowPostNavLinks = true
+  ShowBreadCrumbs = true
+  defaultTheme = "auto"
+
+[params.homeInfoParams]
+  Title = "Merhaba"
+  Content = "Siber güvenlik alanında çalışıyorum. Burada öğrendiklerimi, kurduğum lab'ları ve sektöre dair gözlemlerimi yazıyorum."
+
+[[params.socialIcons]]
+  name = "github"
+  url = "https://github.com/veyselaldogan"
+
+[[params.socialIcons]]
+  name = "linkedin"
+  url = "https://www.linkedin.com/in/LINKEDIN-KULLANICI-ADIN/"
+
+[[menu.main]]
+  name = "Yazılar"
+  url = "/posts/"
+  weight = 10
+
+[[menu.main]]
+  name = "Hakkımda"
+  url = "/about/"
+  weight = 20
