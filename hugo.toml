@@ -1,19 +1,13 @@
 baseURL = 'https://veyselaldogan.github.io/'
-locale = 'tr-TR'
-title = 'Veysel Aldoğan'
 theme = 'PaperMod'
+defaultContentLanguage = 'tr'
 
 [params]
-  description = "Siber güvenlik üzerine notlar, projeler ve sektör gözlemleri"
   ShowReadingTime = true
   ShowCodeCopyButtons = true
   ShowPostNavLinks = true
   ShowBreadCrumbs = true
   defaultTheme = "auto"
-
-[params.homeInfoParams]
-  Title = "Merhaba"
-  Content = "Siber güvenlik alanında çalışıyorum. Burada öğrendiklerimi, kurduğum lab'ları ve sektöre dair gözlemlerimi yazıyorum."
 
 [[params.socialIcons]]
   name = "github"
@@ -23,12 +17,45 @@ theme = 'PaperMod'
   name = "linkedin"
   url = "https://www.linkedin.com/in/veyselaldogan/"
 
-[[menu.main]]
-  name = "Yazılar"
-  url = "/posts/"
-  weight = 10
+[languages]
 
-[[menu.main]]
-  name = "Hakkımda"
-  url = "/about/"
-  weight = 20
+  [languages.tr]
+    languageName = "TR"
+    locale = "tr-TR"
+    title = "Veysel Aldoğan"
+    weight = 1
+
+    [languages.tr.params]
+      description = "Siber güvenlik üzerine notlar, projeler ve sektör gözlemleri"
+
+      [languages.tr.params.homeInfoParams]
+        Title = "Merhaba"
+        Content = "Siber güvenlik alanında çalışıyorum. Burada öğrendiklerimi, kurduğum lab'ları ve sektöre dair gözlemlerimi yazıyorum."
+
+    [[languages.tr.menu.main]]
+      name = "Yazılar"
+      url = "/posts/"
+      weight = 10
+
+    [[languages.tr.menu.main]]
+      name = "Hakkımda"
+      url = "/about/"
+      weight = 20
+
+  [languages.en]
+    languageName = "EN"
+    locale = "en-US"
+    title = "Veysel Aldoğan"
+    weight = 2
+
+    [languages.en.params]
+      description = "Notes, projects, and observations on cyber security"
+
+      [languages.en.params.homeInfoParams]
+        Title = "Hi"
+        Content = "I work in cyber security. Here I write about what I'm learning, the labs I build, and my observations on the field."
+
+    [[languages.en.menu.main]]
+      name = "Posts"
+      url = "/posts/"
+      weight = 10

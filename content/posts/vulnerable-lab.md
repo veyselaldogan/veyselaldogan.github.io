@@ -2,6 +2,7 @@
 date = '2026-07-29T13:00:00+03:00'
 draft = false
 title = 'Kasıtlı Zafiyetli Bir Web Uygulaması Yapmak'
+translationKey = 'vulnerable-lab'
 tags = ['web güvenliği', 'owasp', 'sql injection', 'xss', 'nodejs']
 +++
 Bir zafiyeti anlamanın en hızlı yolu, onu bizzat yapmaktır. Bu yüzden OWASP Top 10'u sadece okumak yerine, kasıtlı olarak güvensiz küçük bir web uygulaması yazdım — DVWA ve OWASP Juice Shop ruhunda, ama her zafiyetin tam olarak nerede yaşadığını görebilmek için sıfırdan.

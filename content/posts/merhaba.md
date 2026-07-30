@@ -2,6 +2,7 @@
 date = '2026-07-27T19:26:52+03:00'
 draft = false
 title = 'Merhaba'
+translationKey = 'merhaba'
 +++
 
 Bu blogu siber güvenlik alanında öğrendiklerimi, kurduğum lab ortamlarını ve

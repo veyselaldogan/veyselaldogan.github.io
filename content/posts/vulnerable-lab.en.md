@@ -2,6 +2,7 @@
 date = '2026-07-29T13:00:00+03:00'
 draft = false
 title = 'Building a Deliberately Vulnerable Web App'
+translationKey = 'vulnerable-lab'
 tags = ['web security', 'owasp', 'sql injection', 'xss', 'nodejs']
 +++
 The fastest way to understand a vulnerability is to build one. So instead of only reading about the OWASP Top 10, I wrote a small web application that is insecure on purpose — in the spirit of DVWA and OWASP Juice Shop, but built from scratch so I could see exactly where each flaw lives.
