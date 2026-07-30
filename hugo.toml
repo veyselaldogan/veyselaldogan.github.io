@@ -21,7 +21,7 @@ theme = 'PaperMod'
 
 [[params.socialIcons]]
   name = "linkedin"
-  url = "https://www.linkedin.com/in/LINKEDIN-KULLANICI-ADIN/"
+  url = "https://www.linkedin.com/in/veyselaldogan/"
 
 [[menu.main]]
   name = "Yazılar"
