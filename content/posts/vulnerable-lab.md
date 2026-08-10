@@ -3,72 +3,77 @@ date = '2026-07-29T13:00:00+03:00'
 draft = false
 title = 'Kasıtlı Zafiyetli Bir Web Uygulaması Yapmak'
 translationKey = 'vulnerable-lab'
-tags = ['web güvenliği', 'owasp', 'sql injection', 'xss', 'nodejs']
+tags = ['web güvenliği', 'owasp', 'sql injection', 'xss', 'idor', 'nodejs']
 +++
-Bir zafiyeti anlamanın en hızlı yolu, onu bizzat yapmaktır. Bu yüzden OWASP Top 10'u sadece okumak yerine, kasıtlı olarak güvensiz küçük bir web uygulaması yazdım — DVWA ve OWASP Juice Shop ruhunda, ama her zafiyetin tam olarak nerede yaşadığını görebilmek için sıfırdan.
+Bir zafiyeti anlamanın en hızlı yolu, onu bizzat yapmaktır. Bu yüzden OWASP Top 10'u sadece okumak yerine, kasıtlı olarak güvensiz küçük bir web uygulaması yazdım — gerçek oturum tabanlı girişi olan "ShopLab" adında küçük bir mağaza. DVWA ve OWASP Juice Shop ruhunda, ama her zafiyetin tam olarak nerede yaşadığını görebilmek için sıfırdan.
 
-Projedeki her zafiyet, çalışan bir payload'la sömürülüyor; kök nedeni, düzeltmesi ve OWASP kategorisiyle birlikte belgeleniyor. Bu yazı ilk ikisini anlatıyor: **SQL injection** ve **cross-site scripting (XSS)**.
+Her zafiyet, çalışan bir payload'la sömürülüyor; kök nedeni, düzeltmesi ve OWASP kategorisiyle belgeleniyor. Bu yazı üç sınıfı anlatıyor: **SQL injection**, **cross-site scripting (XSS)** ve **broken access control (IDOR)**.
 
 > Kaynak kod, zafiyet başına dokümanlar ve kurulum: [github.com/veyselaldogan/vulnerable-lab](https://github.com/veyselaldogan/vulnerable-lab)
 
 ## Teknoloji
 
-Bilinçli olarak sade tuttum — Node.js ve Express, depolama için Node'un yerleşik `node:sqlite` modülü, sayfalar için EJS. Sadelik burada önemli: framework gürültüsü ne kadar azsa, zafiyetli satır o kadar net görünüyor.
+Node.js ve Express, giriş için `express-session`, depolama için Node'un yerleşik `node:sqlite` modülü, sayfalar için EJS. Sadelik önemli: framework gürültüsü ne kadar azsa, zafiyetli satır o kadar net görünüyor.
 
-## Bulgu 01 — SQL Injection: şifresiz giriş
+## Bulgu 01 — SQL Injection
 
-**OWASP A03 · Injection · POST /login**
+**OWASP A03 · Injection**
 
-Giriş fonksiyonu, veritabanı sorgusunu kullanıcı adını doğrudan SQL metnine yapıştırarak kuruyor. Zafiyetin tamamı bu tek kısayolda:
+İki zafiyetli sorgu da tek bir hatayı paylaşıyor: kullanıcı girdisi doğrudan SQL metnine yapıştırılıyor, yani veri değil komut olarak işleniyor. Aynı hata iki farklı saldırıya kapı açıyor.
 
-```js
-// kullanıcı girdisi doğrudan sorgu metnine giriyor
-SELECT * FROM users
-WHERE username = '${username}' AND password = '${password}'
-```
-
-Girdi, veri olarak değil komutun parçası olarak işlendiği için, sorgunun mantığını giriş formundan yeniden yazabiliyorum. Kullanıcı adı alanına `admin' --` yazınca sorgu şuna dönüşüyor:
+**Giriş atlatma.** Giriş formunda kullanıcı adı alanına `admin' --` yazınca sorgu şuna dönüşüyor:
 
 ```sql
-SELECT * FROM users
-WHERE username = 'admin' --' AND password = ''
+SELECT * FROM users WHERE username = 'admin' --' AND password = ''
 ```
 
-Yazdığım tek tırnak `username` metnini erken kapatıyor; `--` ise SQL'de yorum satırı başlatıp satırın geri kalanını — tüm şifre kontrolü dahil — siliyor. Sorgu artık sadece `admin` kaydını istiyor ve şifreyi hiç bilmeden yönetici olarak giriş yapmış oluyorum.
+Tırnak metni erken kapatıyor, `--` şifre kontrolünü yoruma alıyor. Şifresiz admin girişi yapıyorum.
 
-**Çözüm:** Parametreli sorgu (`?` yer tutucusu) kullan. Girdi böylece değer olarak bağlanır ve sorgunun yapısını asla değiştiremez — tırnaklar ve tireler zararsız metin olarak kalır.
+**Veri sızdırma (UNION).** Ürün araması birden çok satır döndürdüğü için `UNION SELECT` ile başka bir tablodan veri ekleyebiliyorum:
 
-## Bulgu 02 — Cross-Site Scripting: kodumu senin tarayıcında çalıştırmak
+```
+' UNION SELECT username, password, role FROM users -- 
+```
 
-**OWASP A03 · Injection · GET /search, /guestbook**
+`UNION`, aynı sütun sayısına sahip iki sonucu birleştirdiği için tüm kullanıcı bilgileri ürün listesinde beliriyor. Tek hata, kapıyı açmaktan kasayı boşaltmaya uzanıyor.
 
-EJS bir değeri iki şekilde yazdırır: `<%= %>` HTML'i kaçışlar (güvenli), `<%- %>` ham basar (tehlikeli). Ham etiketi bilerek iki yerde kullandım ve her biri farklı bir XSS türü üretiyor.
+**Çözüm:** Parametreli sorgular (`?` yer tutucusu). Girdi değer olarak bağlanır; tırnak, `--` ve `UNION` zararsız metin olarak kalır.
 
-Arama kutusunda, yazılan sorgu doğrudan sayfaya geri basılıyor. Şu payload:
+## Bulgu 02 — Cross-Site Scripting (XSS)
+
+**OWASP A03 · Injection**
+
+EJS bir değeri iki şekilde basar: `<%= %>` HTML'i kaçışlar (güvenli), `<%- %>` ham basar (tehlikeli). Ham etiketi bilerek kullandım; iki tür XSS çıkıyor.
 
 ```html
 <img src=x onerror=alert('XSS')>
 ```
 
-metin olarak gösterilmiyor — tarayıcı bunu gerçek bir öğe olarak okuyor. Resim yüklenemiyor, `onerror` tetikleniyor ve JavaScript'im çalışıyor. Bu **reflected XSS**: saldırının her kurbana hazırlanmış bir linkle ulaşması gerekiyor.
+Arama kutusunda bu **reflected** — tarayıcı bunu gerçek bir öğe sanıyor, resim yüklenemiyor, `onerror` tetikleniyor, JavaScript'im çalışıyor. Yorum defterinde ise **stored**: yorum kaydedilip ham basılıyor, yani link gerekmeden o sayfayı açan herkeste çalışıyor — kalıcı ve daha tehlikeli.
 
-Yorum defteri daha kötü. Yorumlar veritabanına kaydedilip ham basıldığı için, bir kez bırakılan payload her ziyaretçinin tarayıcısında, hiçbir link gerekmeden çalışıyor. Bu **stored XSS** — kalıcı ve kendiliğinden yayılan.
+Testten bir ders: `alert()` birkaç tetiklemeden sonra bastırılıyor ve başarısız gibi görünüyor. Görünür bir yan etki çalıştığını kanıtlar: `<img src=x onerror="document.body.style.background='red'">`. Varsayma; doğrula.
 
-Test ederken pratik bir ders çıktı. Birkaç yorumdan sonra `alert()` kutusu açılmayı bıraktı ve sanki saldırı başarısız olmuş gibi göründü. Olmamıştı — tarayıcılar tekrar eden diyalogları bastırıyor. Sayfanın arka planını boyayan bir payload'a geçmek, kodun hâlâ çalıştığını kanıtladı:
+**Çözüm:** Çıktıyı kaçışla (`<%= %>`), izin verilmesi gereken HTML'i sanitize et, Content-Security-Policy ekle.
 
-```html
-<img src=x onerror="document.body.style.background='red'">
-```
+## Bulgu 03 — Broken Access Control (IDOR)
 
-Gerçek payload'lar zaten sessizdir — bir oturum çerezini çalmak popup açmaz. O yüzden doğru doğrulama yolu, görünür bir yan etki ya da tarayıcı konsoludur. **Varsayma; doğrula.**
+**OWASP A01 · Broken Access Control**
 
-**Çözüm:** Çıktıyı kaçışla (`<%= %>`), gerçekten izin verilmesi gereken HTML'i sanitize et ve ikinci katman olarak Content-Security-Policy ekle.
+Mağaza giriş yapmanı gerektiriyor ve hesap sayfası sadece kendi siparişlerini gösteriyor. Bu iki zafiyeti gerçekçi kılan da bu: kimlik doğrulama var, ama yetkilendirme — bir nesneye erişebilir misin kontrolü — yok.
+
+**Başkasının verisini okumak.** Her sipariş `/order?id=2` adresinde açılıyor. Sunucu siparişi id'ye göre getiriyor ve bana ait olup olmadığını kontrol etmiyor. id'yi `1` yapınca başka bir müşterinin siparişini görüyorum — ad, telefon, teslimat adresi, maskeli kart. id'yi artırmak tüm müşteri tablosunu dolaşıyor.
+
+**Hesap ele geçirme (yazma).** Şifre değiştirme formu, hedef kullanıcının id'ini gizli bir alanda taşıyor. Sunucu, oturumla karşılaştırmadan gelen `user_id`'yi güncelliyor. Geliştirici araçlarıyla o alanı `2`'den `1`'e çevirip yeni bir şifre gönderince admin'in şifresi değişiyor — ve admin olarak giriş yapıyorum. Okuma, tam ele geçirmeye dönüşüyor.
+
+Buradaki sorgular parametreli — bu SQL injection değil. Girdi geçerli ve güvenli işleniyor; sorun eksik sahiplik kontrolü. IDOR'u farklı bir sınıf yapan şey bu: girdi işleme değil, yetkilendirme hatası.
+
+**Çözüm:** Kimliği istemciden değil oturumdan al; sahiplik/rol kontrolü ekle; sıralı id yerine tahmin edilemez referans (UUID) kullan.
 
 ## Çıkardığım dersler
 
-- Her iki zafiyet de tek bir kök nedeni paylaşıyor: veri olması gereken girdi, komut olarak işleniyor. Bu deseni tanımak işin büyük kısmı.
-- Çözüm neredeyse her zaman sınırlarla ilgili — parametreli sorgular ve çıktı kaçışlaması, kullanıcı girdisini çizginin veri tarafında tutar.
-- Her bulguyu OWASP Top 10'a göre, exploit'i ve düzeltmesiyle birlikte belgelemek, bir yığın bozuk kodu anlatabileceğim bir şeye dönüştürdü.
+- Injection zafiyetleri tek bir kök nedeni paylaşıyor: veri olması gereken girdi, kod olarak işleniyor.
+- Erişim kontrolü zafiyetleri farklı bir kök nedeni paylaşıyor: istemciden gelen referansa güvenmek. Çözüm, kimliği ve yetkiyi sunucuda, oturumdan belirlemek.
+- Her bulguyu OWASP Top 10'a göre, exploit'i ve düzeltmesiyle belgelemek, bir yığın bozuk kodu anlatabileceğim bir şeye dönüştürdü.
 - Sonuçları doğrudan doğrula. Açılmayan bir alert kutusu, güvenli olduğunun kanıtı değildir.
 
 ---
